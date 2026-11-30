@@ -50,9 +50,7 @@ esp_err_t api_check_auth(httpd_req_t *req) {
 }
 
 esp_err_t api_check_read_auth(httpd_req_t *req) {
-    if (!req) return ESP_FAIL;
-    if (!control_config_ready()) return ESP_ERR_INVALID_STATE;
-    if (!control_config_api_has_key()) return ESP_OK;  // первичная настройка
+    // Bootstrap закрыт политикой маршрутов: до issued ключа чтение недоступно.
     return api_check_auth(req);
 }
 
@@ -91,7 +89,7 @@ esp_err_t api_auth_ws_token_issue(char *out, size_t out_len) {
 }
 
 bool api_auth_ws_token_check(const char *token) {
-    if (!control_config_api_has_key()) return true;  // bootstrap
+    // Bootstrap WS закрыт: токен выдаётся только после issued ключа.
     if (!token || !token[0]) return false;
     if (esp_timer_get_time() > s_ws_expires_us) return false;
     return token_eq(token, s_ws_token);
@@ -99,7 +97,6 @@ bool api_auth_ws_token_check(const char *token) {
 
 bool api_auth_ws_handshake_ok(httpd_req_t *req) {
     if (!req) return false;
-    if (!control_config_api_has_key()) return true;
 
     char hdr[128];
     if (httpd_req_get_hdr_value_str(req, "Sec-WebSocket-Protocol",
